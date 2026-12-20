@@ -60,5 +60,5 @@ Default world `slopes.sdf`: 1 m long slopes of 15°, 20°, 25°, 30° and 35° a
 
 ## License
 
-BSD-3-Clause, the license of the original Unitree model (`unitree_ros`).
+BSD-3-Clause, the license of the original Unitree model ([unitree_ros](https://github.com/unitreerobotics/unitree_ros)).
 See `LICENSE` and `go1_moke_description/LICENSE.unitree`.
