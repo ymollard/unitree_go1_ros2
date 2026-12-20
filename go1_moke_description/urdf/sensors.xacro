@@ -1,0 +1,85 @@
+<?xml version="1.0"?>
+<!-- Go1 sensor frames: IMU, front camera, RoboSense 16-beam lidar.
+     Only geometry and TF frames here: the Gazebo plugins are in the go1_moke_gazebo package. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== IMU (position from unitree_ros) ===== -->
+  <joint name="imu_joint" type="fixed">
+    <parent link="trunk" />
+    <child link="imu_link" />
+    <origin xyz="-0.01592 -0.06659 -0.00617" />
+  </joint>
+  <link name="imu_link" />
+
+  <!-- ===== Front camera (position of the Go1 "face" camera, unitree_ros) ===== -->
+  <joint name="camera_front_joint" type="fixed">
+    <parent link="trunk" />
+    <child link="camera_front" />
+    <origin xyz="0.2785 0.0125 0.0167" />
+  </joint>
+  <link name="camera_front">
+    <visual>
+      <geometry><mesh filename="${meshes}/depthCamera.dae" /></geometry>
+    </visual>
+  </link>
+  <!-- Optical frame (z forward), as published by real camera drivers -->
+  <joint name="camera_front_optical_joint" type="fixed">
+    <parent link="camera_front" />
+    <child link="camera_front_optical" />
+    <origin rpy="${-PI/2} 0 ${-PI/2}" />
+  </joint>
+  <link name="camera_front_optical" />
+
+  <!-- ===== RoboSense 16-beam lidar on the back (RS-LiDAR-16, to confirm) ===== -->
+  <!-- Position NOT from Unitree, to measure on the real robot. Sensor plate assumed a bit behind
+       the axis of the front hip motors (x = 0.188 m); the middle of the back is the handle. -->
+  <xacro:property name="lidar_x" value="0.15" />    <!-- forward offset from trunk center (m) -->
+  <xacro:property name="support_height" value="0.002" />  <!-- mounting plate thickness (m) -->
+  <!-- RS-LiDAR-16 datasheet (approx.): diameter 109 mm, height 83 mm, 0.84 kg -->
+  <xacro:property name="lidar_radius" value="0.0545" />
+  <xacro:property name="lidar_height" value="0.083" />
+  <xacro:property name="lidar_mass" value="0.84" />
+
+  <xacro:if value="${has_lidar}">
+    <joint name="lidar_support_joint" type="fixed">
+      <parent link="trunk" />
+      <child link="lidar_support" />
+      <origin xyz="${lidar_x} 0 ${trunk_height/2 + support_height/2}" />
+    </joint>
+    <link name="lidar_support">
+      <visual>
+        <geometry><box size="0.12 0.09 ${support_height}" /></geometry>
+        <material name="go1_dark"><color rgba="0.2 0.2 0.2 1" /></material>
+      </visual>
+    </link>
+
+    <joint name="rslidar_body_joint" type="fixed">
+      <parent link="lidar_support" />
+      <child link="rslidar_body" />
+      <origin xyz="0 0 ${support_height/2 + lidar_height/2}" />
+    </joint>
+    <link name="rslidar_body">
+      <visual>
+        <geometry><cylinder radius="${lidar_radius}" length="${lidar_height}" /></geometry>
+        <material name="go1_lidar"><color rgba="0.12 0.12 0.13 1" /></material>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${lidar_radius}" length="${lidar_height}" /></geometry>
+      </collision>
+      <inertial>
+        <mass value="${lidar_mass}" />
+        <inertia ixx="${lidar_mass*(3*lidar_radius**2 + lidar_height**2)/12}" ixy="0" ixz="0"
+                 iyy="${lidar_mass*(3*lidar_radius**2 + lidar_height**2)/12}" iyz="0"
+                 izz="${lidar_mass*lidar_radius**2/2}" />
+      </inertial>
+    </link>
+
+    <!-- Measurement frame, named like the real driver (rslidar_sdk) -->
+    <joint name="rslidar_joint" type="fixed">
+      <parent link="rslidar_body" />
+      <child link="rslidar" />
+      <origin xyz="0 0 0" />
+    </joint>
+    <link name="rslidar" />
+  </xacro:if>
+</robot>

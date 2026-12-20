@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!-- Unitree Go1. Usable for simulation AND the real robot (no Gazebo plugin here).
+     Arguments:
+       legs_fixed:=true|false  true: legs fixed in standing pose (simulation)
+                               false: revolute leg joints (real robot, angles from /joint_states)
+       lidar:=true|false       RoboSense 16-beam lidar on the back
+       leg_collisions:=true|false  false: legs have no collision (drawn only)
+     Model and meshes: unitree_ros go1_description (BSD-3, see LICENSE.unitree). -->
+<robot name="go1" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="legs_fixed" default="false" />
+  <xacro:arg name="lidar" default="true" />
+  <xacro:arg name="leg_collisions" default="true" />
+
+  <xacro:property name="legs_fixed" value="${'$(arg legs_fixed)' == 'true'}" />
+  <xacro:property name="leg_collisions" value="${'$(arg leg_collisions)' == 'true'}" />
+  <xacro:property name="has_lidar" value="${'$(arg lidar)' == 'true'}" />
+  <xacro:property name="meshes" value="file://$(find go1_moke_description)/meshes" />
+
+  <xacro:include filename="$(find go1_moke_description)/urdf/const.xacro" />
+  <xacro:include filename="$(find go1_moke_description)/urdf/leg.xacro" />
+  <xacro:include filename="$(find go1_moke_description)/urdf/sensors.xacro" />
+  <xacro:include filename="$(find go1_moke_description)/urdf/details.xacro" />
+
+  <!-- Root frame of the robot (REP 105: base_link) -->
+  <link name="base_link" />
+
+  <joint name="trunk_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="trunk" />
+  </joint>
+
+  <link name="trunk">
+    <visual>
+      <geometry><mesh filename="${meshes}/trunk.dae" /></geometry>
+      <material name="go1_body" />
+    </visual>
+    <xacro:trunk_details />
+    <collision>
+      <geometry><box size="${trunk_length} ${trunk_width} ${trunk_height}" /></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="${trunk_com_x} ${trunk_com_y} ${trunk_com_z}" />
+      <mass value="${trunk_mass}" />
+      <inertia ixx="${trunk_ixx}" ixy="${trunk_ixy}" ixz="${trunk_ixz}"
+               iyy="${trunk_iyy}" iyz="${trunk_iyz}" izz="${trunk_izz}" />
+    </inertial>
+  </link>
+
+  <xacro:leg name="FR" mirror="-1" front_hind="1" />
+  <xacro:leg name="FL" mirror="1" front_hind="1" />
+  <xacro:leg name="RR" mirror="-1" front_hind="-1" />
+  <xacro:leg name="RL" mirror="1" front_hind="-1" />
+</robot>

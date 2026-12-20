@@ -1,0 +1,164 @@
+<?xml version="1.0"?>
+<!-- Colors and small visual details of the Go1 (visual only: no collision, no mass).
+     The Unitree meshes (.dae) have almost no color: each part gets one here.
+     Colors follow the real robot (grey body, light grey hips, silver thighs, grey calves,
+     dark feet) with stronger contrast between the parts. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <material name="go1_body"><color rgba="0.32 0.33 0.35 1" /></material>
+  <material name="go1_hip"><color rgba="0.62 0.62 0.64 1" /></material>
+  <material name="go1_thigh"><color rgba="0.95 0.95 0.97 1" /></material>
+  <material name="go1_calf"><color rgba="0.45 0.46 0.48 1" /></material>
+  <material name="go1_black"><color rgba="0.04 0.04 0.04 1" /></material>
+
+  <material name="go1_panel"><color rgba="0.2 0.2 0.21 1" /></material>
+  <material name="go1_button"><color rgba="0.7 0.7 0.72 1" /></material>
+  <material name="go1_led_green"><color rgba="0.1 0.95 0.35 1" /></material>
+  <material name="go1_ports"><color rgba="0.52 0.52 0.54 1" /></material>
+
+  <!-- Left side of the body. Sizes and positions measured on a side photo of the Go1
+       (hips 0.376 m apart = 535 px). The side face is not flat: seen from the front it is
+       flat for |z| < 12 mm, then curves inwards. Profile measured on trunk.dae, made of 3 lines:
+         |z| < 0.012          : y = 0.097
+         0.012 < |z| < 0.032  : y = 0.097  - 0.245 * (|z| - 0.012)
+         0.032 < |z|          : y = 0.0921 - 0.767 * (|z| - 0.032)
+       Each part is turned to lie flat on the face and sticks out of it by "out" (m). -->
+  <xacro:macro name="side_origin" params="x z out depth roll:=0">
+    <xacro:property name="az" value="${z if z >= 0 else -z}" />
+    <xacro:property name="slope" value="${0 if 0.012 > az else (0.245 if 0.032 > az else 0.767)}" />
+    <xacro:property name="face" value="${0.097 if 0.012 > az else
+        (0.097 - 0.245 * (az - 0.012) if 0.032 > az else 0.0921 - 0.767 * (az - 0.032))}" />
+    <xacro:property name="tilt" value="${atan(slope) if z >= 0 else -atan(slope)}" />
+    <!-- part center: on the face, moved along the face normal -->
+    <origin xyz="${x} ${face + (out - depth / 2) * cos(tilt)} ${z + (out - depth / 2) * sin(tilt)}"
+            rpy="${tilt + roll} 0 0" />
+  </xacro:macro>
+
+  <!-- Thin box (w along x, h along the face) or disc (radius r) on the left side, 3 mm deep -->
+  <xacro:macro name="side_box" params="x z w h out material">
+    <visual>
+      <xacro:side_origin x="${x}" z="${z}" out="${out}" depth="0.003" />
+      <geometry><box size="${w} 0.003 ${h}" /></geometry>
+      <material name="${material}" />
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="side_disc" params="x z r out material">
+    <visual>
+      <xacro:side_origin x="${x}" z="${z}" out="${out}" depth="0.003" roll="${PI/2}" />
+      <geometry><cylinder radius="${r}" length="0.003" /></geometry>
+      <material name="${material}" />
+    </visual>
+  </xacro:macro>
+
+  <!-- Top of the body: flat at z = 0.057 m. Sizes and positions measured on a top photo
+       of the Go1 (body edges for positions, the RJ45 jack, about 16 mm, for sizes). -->
+  <xacro:property name="top_z" value="0.057" />
+
+  <!-- Thin box (w along x, l along y) or disc (radius r) on the top, 3 mm deep:
+       only "out" (m) sticks out of the top face -->
+  <xacro:macro name="top_box" params="x y w l out material">
+    <visual>
+      <origin xyz="${x} ${y} ${top_z + out - 0.0015}" />
+      <geometry><box size="${w} ${l} 0.003" /></geometry>
+      <material name="${material}" />
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="top_disc" params="x y r out material">
+    <visual>
+      <origin xyz="${x} ${y} ${top_z + out - 0.0015}" />
+      <geometry><cylinder radius="${r}" length="0.003" /></geometry>
+      <material name="${material}" />
+    </visual>
+  </xacro:macro>
+
+  <!-- Handle: black strap, 20 mm wide, arched over the back from x = 0.080 to -0.087,
+       18 mm above the top at its middle. Drawn as 8 straight pieces along a circle arc. -->
+  <xacro:property name="handle_x" value="-0.0035" />              <!-- middle of the handle -->
+  <xacro:property name="handle_half" value="0.0835" />            <!-- half length (m) -->
+  <xacro:property name="handle_rise" value="0.018" />              <!-- height of the arch (m) -->
+  <xacro:property name="handle_r" value="${(handle_half**2 + handle_rise**2) / (2 * handle_rise)}" />
+  <xacro:property name="handle_a" value="${asin(handle_half / handle_r)}" />   <!-- half angle -->
+  <xacro:property name="handle_step" value="${2 * handle_a / 8}" />
+  <!-- One piece of the arch, at angle t from the vertical (t = 0: top of the arch) -->
+  <xacro:macro name="handle_piece" params="i">
+    <xacro:property name="t" value="${-handle_a + (i + 0.5) * handle_step}" />
+    <visual>
+      <origin xyz="${handle_x + handle_r * sin(t)} 0
+                   ${top_z + handle_r * cos(t) - (handle_r - handle_rise)}" rpy="0 ${t} 0" />
+      <geometry><box size="${2 * handle_r * sin(handle_step / 2) + 0.002} 0.02 0.004" /></geometry>
+      <material name="go1_black" />
+    </visual>
+  </xacro:macro>
+
+  <!-- Ports plate behind the handle middle: rounded plate (58 x 110 mm) with one RJ45 on the
+       right and 3 rows of (HDMI, USB) -->
+  <xacro:property name="ports_x" value="-0.0527" />
+  <xacro:macro name="top_details">
+    <xacro:handle_piece i="0" />
+    <xacro:handle_piece i="1" />
+    <xacro:handle_piece i="2" />
+    <xacro:handle_piece i="3" />
+    <xacro:handle_piece i="4" />
+    <xacro:handle_piece i="5" />
+    <xacro:handle_piece i="6" />
+    <xacro:handle_piece i="7" />
+    <!-- Plate: a box and 2 half discs at its ends (along y) -->
+    <xacro:top_box x="${ports_x}" y="0" w="0.058" l="0.052" out="0.0008" material="go1_ports" />
+    <xacro:top_disc x="${ports_x}" y="0.026" r="0.029" out="0.0008" material="go1_ports" />
+    <xacro:top_disc x="${ports_x}" y="-0.026" r="0.029" out="0.0008" material="go1_ports" />
+    <!-- RJ45: light frame and black opening -->
+    <xacro:property name="rj45_x" value="${ports_x - 0.0017}" />
+    <xacro:top_box x="${rj45_x}" y="-0.038" w="0.016" l="0.016" out="0.0018" material="go1_button" />
+    <xacro:top_box x="${rj45_x}" y="-0.038" w="0.011" l="0.010" out="0.0026" material="go1_black" />
+    <!-- Light block holding 3 rows of (HDMI, USB); the line between the HDMI and the USB
+         ports is in line with the center of the RJ45 -->
+    <xacro:top_box x="${rj45_x}" y="0.007" w="0.022" l="0.068" out="0.0013" material="go1_button" />
+    <xacro:property name="hdmi_x" value="${rj45_x + 0.00625}" />
+    <xacro:property name="usb_x" value="${rj45_x - 0.00625}" />
+    <xacro:top_box x="${hdmi_x}" y="-0.0169" w="0.006" l="0.015" out="0.0021" material="go1_black" />
+    <xacro:top_box x="${usb_x}" y="-0.0169" w="0.005" l="0.012" out="0.0021" material="go1_black" />
+    <xacro:top_box x="${hdmi_x}" y="0.0071" w="0.006" l="0.015" out="0.0021" material="go1_black" />
+    <xacro:top_box x="${usb_x}" y="0.0071" w="0.005" l="0.012" out="0.0021" material="go1_black" />
+    <xacro:top_box x="${hdmi_x}" y="0.0313" w="0.006" l="0.015" out="0.0021" material="go1_black" />
+    <xacro:top_box x="${usb_x}" y="0.0313" w="0.005" l="0.012" out="0.0021" material="go1_black" />
+  </xacro:macro>
+
+  <!-- Called inside the trunk link -->
+  <xacro:macro name="trunk_details">
+    <!-- Dark side panel (z from -0.040 to 0.038), 1.2 mm out of the face: one strip per
+         part of the profile, so that it follows the curve -->
+    <xacro:property name="panel_x" value="0.0341" />
+    <xacro:property name="panel_w" value="0.0836" />
+    <xacro:side_box x="${panel_x}" z="0" w="${panel_w}" h="0.024" out="0.0012" material="go1_panel" />
+    <xacro:side_box x="${panel_x}" z="0.022" w="${panel_w}" h="${0.020 / cos(atan(0.245))}" out="0.0012" material="go1_panel" />
+    <xacro:side_box x="${panel_x}" z="-0.022" w="${panel_w}" h="${0.020 / cos(atan(0.245))}" out="0.0012" material="go1_panel" />
+    <xacro:side_box x="${panel_x}" z="0.035" w="${panel_w}" h="${0.006 / cos(atan(0.767))}" out="0.0012" material="go1_panel" />
+    <xacro:side_box x="${panel_x}" z="-0.036" w="${panel_w}" h="${0.008 / cos(atan(0.767))}" out="0.0012" material="go1_panel" />
+    <!-- Parts on the panel stick out 1 mm from it (2.2 mm from the side face) -->
+    <!-- Power button (top of the panel) -->
+    <xacro:side_box x="0.0341" z="0.0214" w="0.0105" h="0.017" out="0.0022" material="go1_button" />
+    <!-- 2 rectangular connectors, one on each side of the vertical axis of the panel -->
+    <xacro:side_box x="0.0573" z="-0.0035" w="0.0155" h="0.019" out="0.0022" material="go1_black" />
+    <xacro:side_box x="0.0116" z="-0.0035" w="0.0155" h="0.019" out="0.0022" material="go1_black" />
+    <!-- 4 LEDs between them: the top one is off, 3 green -->
+    <xacro:side_disc x="0.0344" z="0.0026" r="0.0018" out="0.0022" material="go1_black" />
+    <xacro:side_disc x="0.0344" z="-0.0056" r="0.0018" out="0.0022" material="go1_led_green" />
+    <xacro:side_disc x="0.0344" z="-0.0136" r="0.0018" out="0.0022" material="go1_led_green" />
+    <xacro:side_disc x="0.0344" z="-0.0214" r="0.0018" out="0.0022" material="go1_led_green" />
+    <!-- 4 round connectors in 2 x 2, behind the panel (the lower ones are a bit larger) -->
+    <xacro:side_disc x="-0.0404" z="0.0023" r="0.0075" out="0.001" material="go1_black" />
+    <xacro:side_disc x="-0.0659" z="0.0023" r="0.0075" out="0.001" material="go1_black" />
+    <xacro:side_disc x="-0.0404" z="-0.0232" r="0.0085" out="0.001" material="go1_black" />
+    <xacro:side_disc x="-0.0659" z="-0.0232" r="0.0085" out="0.001" material="go1_black" />
+    <xacro:top_details />
+  </xacro:macro>
+
+  <!-- Rubber foot: black ball at the end of the calf (foot center) -->
+  <xacro:macro name="foot_rubber">
+    <visual>
+      <origin xyz="0 0 ${-calf_length - 0.001}" />
+      <geometry><sphere radius="0.0235" /></geometry>
+      <material name="go1_black" />
+    </visual>
+  </xacro:macro>
+</robot>
