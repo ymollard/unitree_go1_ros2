@@ -11,6 +11,7 @@
 
   <xacro:arg name="namespace" default="" />
   <xacro:arg name="lidar" default="true" />
+  <xacro:arg name="lidar_rate" default="10" />  <!-- lidar Hz (the RS-16 does 5, 10 or 20) -->
   <!-- Hidden wheel radius (m): the robot climbs steps a bit lower than this -->
   <xacro:arg name="wheel_radius" default="0.12" />
   <!-- Prefix of all Gazebo topics: "" or "/<ns>" -->
@@ -130,7 +131,7 @@
     </sensor>
   </gazebo>
 
-  <!-- RoboSense 16-beam lidar: 16 lines, +/-15 deg vertical, 0.4 to 150 m, 10 Hz.
+  <!-- RoboSense 16-beam lidar: 16 lines, +/-15 deg vertical, 0.4 to 150 m, 10 Hz (lidar_rate).
        Fewer horizontal samples than the real sensor to keep the simulation fast. -->
   <xacro:if value="$(arg lidar)">
     <gazebo reference="rslidar">
@@ -138,7 +139,7 @@
         <topic>${topic_prefix}/rslidar</topic>
         <gz_frame_id>rslidar</gz_frame_id>
         <always_on>true</always_on>
-        <update_rate>10</update_rate>
+        <update_rate>$(arg lidar_rate)</update_rate>
         <lidar>
           <scan>
             <horizontal>

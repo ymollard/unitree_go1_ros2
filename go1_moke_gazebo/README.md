@@ -16,7 +16,7 @@ ros2 launch go1_moke_gazebo go1_sim.launch.py   # Gazebo + RViz, world worlds/sl
 ```
 
 Options: `robot_name:=go1` (Gazebo model name), `namespace:=` (empty = standard topics; `namespace:=go1`
-gives `/go1/cmd_vel`... for multi-robot setups), `x:= y:= yaw:=`, `lidar:=true|false` (default false),
+gives `/go1/cmd_vel`... for multi-robot setups), `x:= y:= yaw:=` (spawn pose), `z:=` (floor height at spawn), `lidar:=true|false` (default false), `lidar_rate:=10` (Hz; 5 makes the simulation faster with several robots),
 `gui:=true|false` (Gazebo without window), `use_rviz:=true|false`, `start_gazebo:=false` (add the robot to
 a running Gazebo), `world:=<file.sdf>` (default `worlds/slopes.sdf`), `wheel_radius:=0.12` (hidden wheels, m).
 

@@ -5,7 +5,9 @@
 #   robot_name:=go1        Gazebo model name
 #   namespace:=            empty = standard topics; <ns> = /<ns>/cmd_vel... (multi-robot)
 #   x:=0 y:=0 yaw:=0       spawn pose
+#   z:=0                   height of the floor under the robot at spawn (e.g. a mezzanine)
 #   lidar:=true|false      RoboSense 16-beam lidar on the back (default: false)
+#   lidar_rate:=10         lidar Hz (5 = faster simulation with several robots)
 #   wheel_radius:=0.12     hidden wheels: the robot climbs steps a bit lower than this (m)
 #   start_gazebo:=true     false = only spawn the robot in an already running Gazebo (multi-robot)
 #   world:=<file.sdf>      world started when start_gazebo:=true (default: worlds/slopes.sdf)
@@ -54,7 +56,8 @@ def launch_setup(context):
     # 2. Robot description (URDF), published by robot_state_publisher
     xacro_file = os.path.join(share, "urdf", "go1_gazebo.urdf.xacro")
     robot_description = xacro.process_file(
-        xacro_file, mappings={"namespace": ns, "lidar": lidar, "legs_fixed": "false", "leg_collisions": "false",
+        xacro_file, mappings={"namespace": ns, "lidar": lidar, "lidar_rate": context.launch_configurations["lidar_rate"],
+                               "legs_fixed": "false", "leg_collisions": "false",
                                "wheel_radius": context.launch_configurations["wheel_radius"]}).toxml()
     actions.append(Node(
         package="robot_state_publisher", executable="robot_state_publisher", namespace=ns,
@@ -67,7 +70,7 @@ def launch_setup(context):
         arguments=["-name", name, "-topic", f"{prefix}/robot_description",
                    "-x", context.launch_configurations["x"],
                    "-y", context.launch_configurations["y"],
-                   "-z", str(SPAWN_Z),
+                   "-z", str(SPAWN_Z + float(context.launch_configurations["z"])),
                    "-Y", context.launch_configurations["yaw"]]))
 
     # 4. ROS <-> Gazebo bridge.  Format: topic@ROS_type[gz_type (gz->ROS) or ]gz_type (ROS->gz)
@@ -129,7 +132,9 @@ def generate_launch_description():
         DeclareLaunchArgument("x", default_value="0.0"),
         DeclareLaunchArgument("y", default_value="0.0"),
         DeclareLaunchArgument("yaw", default_value="0.0"),
+        DeclareLaunchArgument("z", default_value="0.0"),
         DeclareLaunchArgument("lidar", default_value="false", choices=["true", "false"]),
+        DeclareLaunchArgument("lidar_rate", default_value="10"),
         DeclareLaunchArgument("wheel_radius", default_value="0.12"),
         DeclareLaunchArgument("start_gazebo", default_value="true", choices=["true", "false"]),
         DeclareLaunchArgument("world", default_value=default_world),

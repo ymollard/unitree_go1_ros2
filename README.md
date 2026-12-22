@@ -39,7 +39,7 @@ colcon build && source install/setup.bash
 ```bash
 # Model only, in RViz (sliders for the joints)
 ros2 launch go1_moke_description display.launch.py
-# Simulation: Gazebo + RViz, slopes world (options: namespace:=, lidar:=, world:=, gui:=, use_rviz:=, x:= y:= yaw:=)
+# Simulation: Gazebo + RViz, slopes world (options: namespace:=, lidar:=, world:=, gui:=, use_rviz:=, x:= y:= z:= yaw:=)
 ros2 launch go1_moke_gazebo go1_sim.launch.py
 # Drive it from the keyboard (Shift+J / Shift+L: sideways)
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
