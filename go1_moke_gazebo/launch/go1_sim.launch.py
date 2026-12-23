@@ -98,14 +98,18 @@ def launch_setup(context):
         package="go1_moke_gazebo", executable="go1_leg_animation.py", namespace=ns,
         parameters=[{"use_sim_time": True}]))
 
-    # 6. 2D scan for Nav2, made from the 3D lidar cloud (same node on the real robot)
+    # 6. 2D scan for Nav2, made from the 3D lidar cloud (same node on the real robot), cut in base_level:
+    #    a frame that follows the robot without tilting (otherwise on a slope the cut sees the floor as a wall)
     if lidar == "true":
+        actions.append(Node(
+            package="go1_moke_gazebo", executable="go1_level_frame.py", namespace=ns,
+            parameters=[{"use_sim_time": True}], remappings=TF_REMAPS))
         actions.append(Node(
             package="pointcloud_to_laserscan", executable="pointcloud_to_laserscan_node",
             namespace=ns,
             parameters=[{
                 "use_sim_time": True,
-                "target_frame": "base_link",
+                "target_frame": "base_level",
                 "min_height": -0.25,  # keep points from 8 cm above the ground (base_link is at 0.33 m)
                 "max_height": 0.3,
                 "range_min": 0.4,

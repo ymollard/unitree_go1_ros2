@@ -51,6 +51,6 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard   # with a namespace: --ros
 | `imu` | out | `sensor_msgs/Imu` |
 | `camera/image_raw`, `camera/camera_info` | out | front camera |
 | `rslidar_points` | out | 3D lidar cloud (same name as the real `rslidar_sdk` driver) |
-| `scan` | out | 2D scan made from the 3D cloud, for Nav2 |
+| `scan` | out | 2D scan made from the 3D cloud, for Nav2, cut in `base_level` (follows the robot without tilting: on a slope the floor is not seen as a wall) |
 | `joint_states` | out | leg angles (animation) |
 | `joint_trajectory` | internal | animation -> Gazebo |
